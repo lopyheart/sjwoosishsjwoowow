@@ -935,13 +935,16 @@ html.dark .edit-toast{background:rgba(44,44,46,.78);color:#fff;border-color:rgba
 .wl-sec-label{font-size:calc(10px * var(--fss,1));color:#5E5E61;font-weight:400;letter-spacing:.4px;padding:2px 20px 10px}
 /* 尺寸筛选：圆角灰底，选中变黑底白字 */
 .wl-filters{display:flex;gap:8px;padding:2px 16px 12px}
-.wl-fchip{height:30px;padding:0 14px;border:none;border-radius:999px;background:#E9E9EE;
+/* 灰底与搜索框同一套（rgba(118,118,128,.14) + 同样的描边和模糊），上下内边距 +2px */
+.wl-fchip{height:34px;padding:2px 14px;border:.5px solid rgba(255,255,255,.5);border-radius:999px;
+  background:rgba(118,118,128,.14);
+  backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
   color:#3c3c43;font-family:inherit;font-size:calc(12px * var(--fss,1));font-weight:400;
-  letter-spacing:.2px;cursor:pointer;line-height:1}
-.wl-fchip.on{background:#111;color:#fff}
+  letter-spacing:.2px;cursor:pointer;line-height:1;box-sizing:border-box}
+.wl-fchip.on{background:#111;color:#fff;border-color:#111}
 .wl-fchip:active{filter:brightness(.95)}
-html.dark .wl-fchip{background:#2C2C2E;color:#e5e5ea}
-html.dark .wl-fchip.on{background:#fff;color:#111}
+html.dark .wl-fchip{background:rgba(118,118,128,.28);border-color:rgba(255,255,255,.12);color:#e5e5ea}
+html.dark .wl-fchip.on{background:#fff;color:#111;border-color:#fff}
 .wl-list{display:flex;flex-direction:column;gap:10px;padding:0 16px}
 .wl-card{position:relative;display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:0 16px;height:124px;box-shadow:none;border:none}
 /* 卡片右上角编辑图标：无底色，高与组件名行高一致（12.5px × 1.2 = 15px） */
