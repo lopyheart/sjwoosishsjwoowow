@@ -939,9 +939,13 @@ html.dark .edit-toast{background:rgba(44,44,46,.78);color:#fff;border-color:rgba
 .wl-edit{position:absolute;top:15px;right:16px;width:18px;height:15px;border:none;border-radius:0;
   background:none;color:#9aa0a8;display:flex;align-items:center;justify-content:center;
   cursor:pointer;padding:0;z-index:2}
-.wl-edit svg{width:13px;height:13px}
-.wl-edit:active{opacity:.55}
-html.dark .wl-edit{background:none;color:#8E8E93}
+/* 导出：紧贴在编辑左侧 */
+.wl-exp{position:absolute;top:15px;right:38px;width:18px;height:15px;border:none;border-radius:0;
+  background:none;color:#9aa0a8;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;padding:0;z-index:2}
+.wl-edit svg,.wl-exp svg{width:13px;height:13px}
+.wl-edit:active,.wl-exp:active{opacity:.55}
+html.dark .wl-edit,html.dark .wl-exp{background:none;color:#8E8E93}
 /* 编辑子菜单：预览区 + 设置行 */
 .we-win{max-width:346px;max-height:86%}
 .we-prev{display:flex;align-items:center;justify-content:center;padding:2px 16px 14px;flex:none}
@@ -975,7 +979,7 @@ html.dark .we-btn.ghost{background:transparent;color:#8E8E93}
 .wl-preview-slot{width:112px;height:56px;flex:none;display:flex;align-items:center;justify-content:center}
 .wl-preview{border-radius:12px;overflow:hidden;position:relative;border:.5px solid rgba(0,0,0,.06);box-shadow:0 1px 2px rgba(0,0,0,.07)}
 .wl-info{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;padding:15px 0 14px}
-.wl-name{font-size:calc(12.5px * var(--fss,1));font-weight:400;color:#111;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:22px}
+.wl-name{font-size:calc(12.5px * var(--fss,1));font-weight:400;color:#111;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:44px}
 .wl-ratio{font-size:calc(10px * var(--fss,1));color:#a6abb3;margin-top:3px;letter-spacing:.2px}
 .wl-add{display:inline-flex;align-items:center;gap:3px;align-self:flex-start;padding:8px 10px;border-radius:999px;background:#EAF8F1;color:#14824D;border:none;font-size:calc(10px * var(--fss,1));line-height:1;font-weight:400;font-family:inherit;cursor:pointer}
 .wl-add svg{width:9.5px;height:9.5px}
@@ -2026,6 +2030,13 @@ function cwMount(host, cfg){
       var dn = root.querySelector('.display-name');
       if (dn) dn.textContent = String(cfg.title);
     }
+    /* 纯图片组件：有图就显示图，没图显示占位 */
+    if (cfg.img !== undefined){
+      var im = root.querySelector('.cw-img'), ph = root.querySelector('.cw-ph');
+      var has = !!cfg.img;
+      if (im){ if (has) im.src = String(cfg.img); im.style.display = has ? 'block' : 'none'; }
+      if (ph) ph.style.display = has ? 'none' : 'flex';
+    }
   }
   /* 内置小组件里的标签可点（纯交互，不影响布局） */
   if (cfg.tabs && root){
@@ -2086,7 +2097,7 @@ function widgetEl(w){
       html: w.cwHtml || (_ent ? _ent.html : ''),
       adapt: !!w.cwAdapt || !!(_ent && _ent.adapt),
       tabs: !!w.cwTabs || !!(_ent && _ent.tabs),
-      avatar: _wc.avatar || '', title: _wc.title || ''
+      avatar: _wc.avatar || '', title: _wc.title || '', img: _wc.img
     });
     el.insertAdjacentHTML('beforeend', `<span class="wl">${esc(_wc.name || w.label || '')}</span>`);
     el.querySelector('.minus').addEventListener('click', e => { e.stopPropagation(); removeItem(el); });
@@ -4501,11 +4512,31 @@ var BW_PROFILE_CSS = [
   '.pv.dark .icon-circle{background-color:#2a2a2a;border-color:#3a3a3a;color:#bbb}',
   '.pv.dark .nav-tab.active .icon-circle{background-color:#3a3a3a;color:#eee}'
 ].join('\n');
-/* 组件库暂时只保留「个人主页」一个（原来那些先不列出来了） */
+/* ===== 纯图片小组件：三个尺寸共用同一套结构，图片改由编辑弹窗设置 ===== */
+var BW_IMAGE_HTML = [
+  '<img class="cw-img" alt="" style="display:none">',
+  '<div class="cw-ph">点右上角编辑选择图片</div>'
+].join('\n');
+var BW_IMAGE_CSS = [
+  ':host{display:block;width:100%;height:100%;overflow:hidden;background:#fff;border-radius:inherit}',
+  '*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}',
+  '.cw-img{display:block;width:100%;height:100%;object-fit:cover}',
+  '.cw-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;',
+  '  background:#F2F2F7;color:#a6abb3;font-size:11px;text-align:center;padding:8px;line-height:1.4;',
+  '  font-family:-apple-system,"PingFang SC",sans-serif}'
+].join('\n');
+
+/* 组件库：一个主页 + 三个纯图片（2×2 / 4×2 / 4×4） */
 const WIDGET_LIB = [
-  {name:'个人主页', ratio:'4:4', kind:'profile', size:'full', span:[4,4],
+  {name:'babeheart', ratio:'4:4', kind:'profile', size:'full', span:[4,4],
    html:BW_PROFILE_HTML, css:BW_PROFILE_CSS, adapt:true, tabs:true,
-   fields:['name','avatar'], defTitle:'meow :3'}
+   fields:['name','avatar'], defTitle:'meow :3'},
+  {name:'babeheart', ratio:'4:4', kind:'image', size:'full', span:[4,4],
+   html:BW_IMAGE_HTML, css:BW_IMAGE_CSS, fields:['image'], imgField:'img'},
+  {name:'babeheart', ratio:'2:1', kind:'image', size:'full', span:[4,2],
+   html:BW_IMAGE_HTML, css:BW_IMAGE_CSS, fields:['image'], imgField:'img'},
+  {name:'babeheart', ratio:'2:2', kind:'image', size:'half', span:[2,2],
+   html:BW_IMAGE_HTML, css:BW_IMAGE_CSS, fields:['image'], imgField:'img'}
 ];
 
 function wlSvgClock(){ return '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fff"/><line x1="50" y1="50" x2="50" y2="28" stroke="#111" stroke-width="4" stroke-linecap="round"/><line x1="50" y1="50" x2="50" y2="17" stroke="#111" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="50" r="3" fill="#ff9500"/></svg>'; }
@@ -4548,9 +4579,74 @@ function addWidget(entry){
   render();
 }
 
-/* 卡片右上角编辑图标（铅笔） */
+/* 卡片右上角图标：编辑（铅笔）/ 导出（向上箭头出框） */
 var WL_EDIT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
   + '<path d="M4 20h4l10-10a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+var WL_EXPORT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+  + '<path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>';
+
+/* ===== 小组件导出 / 导入（.json） ===== */
+var IMP_KEY = 'ios_imported_widgets';
+function impLoad(){ try{ var a = JSON.parse(localStorage.getItem(IMP_KEY) || '[]'); return Array.isArray(a) ? a : []; }catch(_){ return []; } }
+function impStore(a){ try{ localStorage.setItem(IMP_KEY, JSON.stringify(a)); }catch(_){} }
+
+var onToast = null;   /* 组件库打开时把 toast 挂到这里 */
+function exportWidget(d){
+  try{
+    const cc = wcGet(d.key);
+    const data = {
+      type: 'ios-widget', version: 1,
+      name: d.name || '',
+      ratio: d.ratio || '2:2',
+      span: (d.span && d.span.length === 2) ? d.span : ratioSpan(d.ratio),
+      html: d.html || '',
+      css: d.css || '',
+      fields: d.fields || [],
+      adapt: !!d.adapt,
+      tabs: !!d.tabs,
+      defTitle: d.defTitle || '',
+      cfg: { avatar: cc.avatar || '', title: cc.title || '', img: cc.img || '', name: cc.name || '' }
+    };
+    const txt = JSON.stringify(data, null, 2);
+    const blob = new Blob([txt], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = (d.name || 'widget').replace(/[\\/:*?"<>|]/g, '_') + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => { try{ URL.revokeObjectURL(url); }catch(_){} }, 4000);
+    if (typeof onToast === 'function') onToast('已导出 .json');
+  }catch(_){ if (typeof onToast === 'function') onToast('导出失败'); }
+}
+
+function importWidgetFile(file, onDone){
+  const r = new FileReader();
+  r.onload = function(){
+    let o = null;
+    try{ o = JSON.parse(String(r.result || '')); }catch(_){ o = null; }
+    if (!o || typeof o !== 'object' || (o.type && o.type !== 'ios-widget')){ if (onDone) onDone(false); return; }
+    const arr = impLoad();
+    const id = 'i' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
+    const item = {
+      id: id,
+      name: String(o.name || '导入的小组件'),
+      ratio: String(o.ratio || '2:2'),
+      span: Array.isArray(o.span) && o.span.length === 2 ? [o.span[0] | 0, o.span[1] | 0] : ratioSpan(o.ratio),
+      html: String(o.html || ''),
+      css: String(o.css || ''),
+      fields: Array.isArray(o.fields) ? o.fields : [],
+      adapt: !!o.adapt,
+      tabs: !!o.tabs,
+      defTitle: String(o.defTitle || '')
+    };
+    arr.push(item);
+    impStore(arr);
+    if (o.cfg && typeof o.cfg === 'object') wcSet('imp' + id, o.cfg);
+    if (onDone) onDone(true);
+  };
+  r.onerror = function(){ if (onDone) onDone(false); };
+  r.readAsText(file);
+}
 
 function openWidgetLibrary(){
   if (phone.querySelector('.custom-drawer')) return;
@@ -4602,6 +4698,7 @@ function openWidgetLibrary(){
   }
 
   function toast(txt){ let t = drawer.querySelector('.edit-toast'); if (!t){ t = document.createElement('div'); t.className = 'edit-toast'; drawer.appendChild(t); } t.textContent = txt; t.classList.add('show'); clearTimeout(t._tid); t._tid = setTimeout(() => t.classList.remove('show'), 1200); }
+  onToast = toast;   /* 导出等全局函数用这个弹提示 */
 
   /* 卡片尺寸按比例算，与原来一致；
      我的小组件有 span（列×行）时按真实占位比例缩，尺寸差距一眼能看出来 */
@@ -4636,14 +4733,14 @@ function openWidgetLibrary(){
       host.style.cssText = 'width:100%;height:100%;display:block';
       pvBox.appendChild(host);
       cwMount(host, { css: d.css || '', html: d.html || '', adapt: !!d.adapt, tabs: !!d.tabs,
-        avatar: cc.avatar || '', title: cc.title || '' });
+        avatar: cc.avatar || '', title: cc.title || '', img: cc.img });
     }
     else if (d.kind){ pvBox.innerHTML = pvInner(d.kind); }
     else {
       const host = document.createElement('div');
       host.style.cssText = 'width:100%;height:100%;display:block';
       pvBox.appendChild(host);
-      cwMount(host, { css: d.css || '', html: d.html || '', adapt: true, avatar: cc.avatar || '', title: cc.title || '' });
+      cwMount(host, { css: d.css || '', html: d.html || '', adapt: true, avatar: cc.avatar || '', title: cc.title || '', img: cc.img });
     }
     slot.appendChild(pvBox);
 
@@ -4677,7 +4774,14 @@ function openWidgetLibrary(){
     });
     info.appendChild(top); info.appendChild(btn);
 
-    /* 右上角编辑：进子菜单设置这个组件的具体内容 */
+    /* 导出 / 编辑：两个小图标排在右上角，导出在编辑左侧 */
+    const ex = document.createElement('button');
+    ex.className = 'wl-exp';
+    ex.type = 'button';
+    ex.setAttribute('aria-label', '导出');
+    ex.innerHTML = WL_EXPORT_SVG;
+    ex.addEventListener('click', e => { e.stopPropagation(); exportWidget(d); });
+
     const ed = document.createElement('button');
     ed.className = 'wl-edit';
     ed.type = 'button';
@@ -4685,7 +4789,7 @@ function openWidgetLibrary(){
     ed.innerHTML = WL_EDIT_SVG;
     ed.addEventListener('click', e => { e.stopPropagation(); openWidgetEditor(d); });
 
-    card.appendChild(slot); card.appendChild(info); card.appendChild(ed);
+    card.appendChild(slot); card.appendChild(info); card.appendChild(ex); card.appendChild(ed);
     return card;
   }
   /* 从 CONFIG.items 里恢复「已添加」：关掉菜单再打开不会丢 */
@@ -4695,8 +4799,18 @@ function openWidgetLibrary(){
         const e = WIDGET_LIB[i];
         return { key: key, name: e.name, ratio: e.ratio, kind: e.kind, size: e.size,
                  span: e.span, html: e.html, css: e.css, adapt: e.adapt, tabs: e.tabs,
-                 fields: e.fields, defTitle: e.defTitle };
+                 fields: e.fields, defTitle: e.defTitle, imgField: e.imgField };
       }
+    }
+    /* 导入的（key 形如 imp + id） */
+    if (String(key || '').indexOf('imp') === 0){
+      const id = String(key).slice(3);
+      const w = impLoad().find(x => String(x.id) === id);
+      if (!w) return null;
+      return { key: key, id: id, name: w.name, ratio: w.ratio,
+               span: (w.span && w.span.length === 2) ? w.span : ratioSpan(w.ratio),
+               html: w.html || '', css: w.css || '', adapt: !!w.adapt, tabs: !!w.tabs,
+               fields: w.fields || [], defTitle: w.defTitle || '' };
     }
     return null;
   }
@@ -4770,11 +4884,15 @@ function openWidgetLibrary(){
     const q = (qInput.value || '').trim();
     const hit = s => !q || String(s || '').indexOf(q) >= 0;
 
-    /* 组件库 */
-    const lib = WIDGET_LIB.map((e, i) => ({ key: 'lib' + i, name: e.name, ratio: e.ratio, kind: e.kind,
+    /* 组件库（内置 + 导入的） */
+    const libBuiltin = WIDGET_LIB.map((e, i) => ({ key: 'lib' + i, name: e.name, ratio: e.ratio, kind: e.kind,
         size: e.size, span: e.span, html: e.html, css: e.css, adapt: e.adapt, tabs: e.tabs,
-        fields: e.fields, defTitle: e.defTitle }))
-      .filter(d => hit(dispName(d)) && !isAdded(d));
+        fields: e.fields, defTitle: e.defTitle }));
+    const libImported = impLoad().map(w => ({ key: 'imp' + w.id, id: w.id, name: w.name, ratio: w.ratio,
+        span: (w.span && w.span.length === 2) ? w.span : ratioSpan(w.ratio),
+        html: w.html || '', css: w.css || '', adapt: !!w.adapt, tabs: !!w.tabs,
+        fields: w.fields || [], defTitle: w.defTitle || '', imported: true }));
+    const lib = libBuiltin.concat(libImported).filter(d => hit(dispName(d)) && !isAdded(d));
     listEl.innerHTML = '';
     if (!lib.length) listEl.innerHTML = '<div class="wl-empty">' + (q ? '未找到小组件' : '都添加过了') + '</div>';
     else lib.forEach(d => listEl.appendChild(makeCard(d)));
@@ -4869,10 +4987,11 @@ function openWidgetLibrary(){
                   'placeholder="显示在组件里的名字" value="' + esc(draft.title || d.defTitle || '') + '">' +
                 '</div>';
               }
-              if (f === 'avatar'){
-                return '<div class="we-f row"><div class="we-f-t">头像</div><div class="we-row-r">' +
-                  '<button class="we-btn" data-pick type="button">选择图片</button>' +
-                  '<button class="we-btn ghost" data-clear type="button">清除</button>' +
+              if (f === 'avatar' || f === 'image'){
+                const lbl = (f === 'image') ? '图片' : '头像';
+                return '<div class="we-f row"><div class="we-f-t">' + lbl + '</div><div class="we-row-r">' +
+                  '<button class="we-btn" data-pick="' + f + '" type="button">选择图片</button>' +
+                  '<button class="we-btn ghost" data-clear="' + f + '" type="button">清除</button>' +
                 '</div></div>';
               }
               return '';
@@ -4900,7 +5019,7 @@ function openWidgetLibrary(){
       host.style.cssText = 'width:100%;height:100%;display:block';
       prevBox.appendChild(host);
       cwMount(host, { css: d.css || '', html: d.html || '', adapt: !!d.adapt, tabs: !!d.tabs,
-        avatar: draft.avatar || '', title: draft.title || '' });
+        avatar: draft.avatar || '', title: draft.title || '', img: draft.img });
     }
     paint();
 
@@ -4910,12 +5029,13 @@ function openWidgetLibrary(){
     const fileInput = document.createElement('input');
     fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.style.display = 'none';
     win.appendChild(fileInput);
+    let pickTarget = 'avatar';
     fileInput.addEventListener('change', () => {
       const f = fileInput.files && fileInput.files[0];
       fileInput.value = '';
       if (!f) return;
       const r = new FileReader();
-      r.onload = () => { draft.avatar = String(r.result); paint(); };
+      r.onload = () => { draft[pickTarget] = String(r.result); paint(); };
       r.readAsDataURL(f);
     });
 
@@ -4923,14 +5043,25 @@ function openWidgetLibrary(){
     mask.addEventListener('click', e => { if (e.target === mask) close2(); });
     win.querySelector('[data-close]').addEventListener('click', e => { e.stopPropagation(); close2(); });
 
-    const pick = win.querySelector('[data-pick]');
-    if (pick) pick.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
-    const clr = win.querySelector('[data-clear]');
-    if (clr) clr.addEventListener('click', e => { e.stopPropagation(); draft.avatar = ''; paint(); });
+    win.querySelectorAll('[data-pick]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        pickTarget = btn.getAttribute('data-pick') || 'avatar';
+        fileInput.click();
+      });
+    });
+    win.querySelectorAll('[data-clear]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        draft[btn.getAttribute('data-clear') || 'avatar'] = '';
+        paint();
+      });
+    });
 
     win.querySelector('[data-reset]').addEventListener('click', e => {
       e.stopPropagation();
       draft.avatar = '';
+      draft.img = '';
       draft.title = '';
       if (titleIn) titleIn.value = '';
       paint();
@@ -4938,6 +5069,7 @@ function openWidgetLibrary(){
     win.querySelector('[data-apply]').addEventListener('click', e => {
       e.stopPropagation();
       const patch = { avatar: draft.avatar || '', title: draft.title || '' };
+      if (draft.img !== undefined) patch.img = draft.img || '';
       wcSet(d.key, patch);
       /* 桌面已添加的组件立即刷新 */
       render();
@@ -4965,7 +5097,26 @@ function openWidgetLibrary(){
       toast('已保存到我的');
     });
   });
-  drawer.querySelector('[data-import]').addEventListener('click', e => { e.stopPropagation(); toast('已导入小组件'); });
+  /* 导入：选一个 .json，解析后进组件库 */
+  const impInput = document.createElement('input');
+  impInput.type = 'file';
+  impInput.accept = '.json,application/json';
+  impInput.style.display = 'none';
+  drawer.appendChild(impInput);
+  impInput.addEventListener('change', () => {
+    const f = impInput.files && impInput.files[0];
+    impInput.value = '';
+    if (!f) return;
+    importWidgetFile(f, ok => {
+      if (ok){
+        buildAll();
+        toast('已导入小组件');
+      } else {
+        toast('文件不是小组件 .json');
+      }
+    });
+  });
+  drawer.querySelector('[data-import]').addEventListener('click', e => { e.stopPropagation(); impInput.click(); });
 
   buildList();
 
