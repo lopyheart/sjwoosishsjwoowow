@@ -4521,8 +4521,10 @@ var BW_IMAGE_CSS = [
   ':host{display:block;width:100%;height:100%;overflow:hidden;background:#fff;border-radius:inherit}',
   '*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}',
   '.cw-img{display:block;width:100%;height:100%;object-fit:cover}',
+  /* 占位文字跟着卡片大小缩（--u = 卡片宽 1%），最多 10px，避免预览里显得很大 */
   '.cw-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;',
-  '  background:#F2F2F7;color:#a6abb3;font-size:11px;text-align:center;padding:8px;line-height:1.4;',
+  '  background:#F2F2F7;color:#a6abb3;text-align:center;line-height:1.35;',
+  '  font-size:min(calc(var(--u,1px)*7),10px);padding:min(calc(var(--u,1px)*5),10px);',
   '  font-family:-apple-system,"PingFang SC",sans-serif}'
 ].join('\n');
 
@@ -4532,11 +4534,11 @@ const WIDGET_LIB = [
    html:BW_PROFILE_HTML, css:BW_PROFILE_CSS, adapt:true, tabs:true,
    fields:['name','avatar'], defTitle:'babeheart'},
   {name:'babeheart', ratio:'4:4', kind:'image', size:'full', span:[4,4],
-   html:BW_IMAGE_HTML, css:BW_IMAGE_CSS, fields:['image'], imgField:'img'},
+   html:BW_IMAGE_HTML, css:BW_IMAGE_CSS, adapt:true, fields:['image'], imgField:'img'},
   {name:'babeheart', ratio:'2:1', kind:'image', size:'full', span:[4,2],
-   html:BW_IMAGE_HTML, css:BW_IMAGE_CSS, fields:['image'], imgField:'img'},
+   html:BW_IMAGE_HTML, css:BW_IMAGE_CSS, adapt:true, fields:['image'], imgField:'img'},
   {name:'babeheart', ratio:'2:2', kind:'image', size:'half', span:[2,2],
-   html:BW_IMAGE_HTML, css:BW_IMAGE_CSS, fields:['image'], imgField:'img'}
+   html:BW_IMAGE_HTML, css:BW_IMAGE_CSS, adapt:true, fields:['image'], imgField:'img'}
 ];
 
 function wlSvgClock(){ return '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fff"/><line x1="50" y1="50" x2="50" y2="28" stroke="#111" stroke-width="4" stroke-linecap="round"/><line x1="50" y1="50" x2="50" y2="17" stroke="#111" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="50" r="3" fill="#ff9500"/></svg>'; }
