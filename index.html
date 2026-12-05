@@ -1041,7 +1041,14 @@ html.dark .cw-tab.on{background:#3A3A3C;color:#fff}
 .cw-ratio s{text-decoration:none;font-size:calc(9px * var(--fss,1));color:#9aa0a8;line-height:1.2;white-space:nowrap}
 /* 操作台：代码编辑器（深色，左侧行号，不折行） */
 .cw-win.edit{height:64%;max-height:64%;max-width:none}
-.cw-win.edit.expand{height:92%;max-height:92%}
+/* 放大：黑色代码区铺满全屏（遮罩不留边距，窗口满屏直角） */
+.cw-mask.expanded{padding:0}
+.cw-mask.expanded .cw-win.edit{width:100%;height:100%;max-width:none;max-height:none;
+  border-radius:0;border:none;box-shadow:none}
+.cw-mask.expanded .cw-win.edit .cw-ed{margin:0;border-radius:0}
+.cw-mask.expanded .cw-win.edit .cw-head{padding:14px 12px 10px}
+.cw-mask.expanded .cw-win.edit .cw-tabs{margin:0 0 8px}
+.cw-mask.expanded .cw-win.edit .cw-foot{padding:8px 12px 10px}
 .cw-ed{flex:1;min-height:0;margin:0 12px 12px;border-radius:14px;background:#1E1E1E;
   display:flex;overflow:hidden;box-shadow:inset 0 0 0 .75px rgba(255,255,255,.06)}
 .cw-gutter{flex:none;width:36px;padding:10px 0;background:#252526;color:#6E7681;text-align:right;
@@ -5019,6 +5026,7 @@ function openCwStudio(onSaved){
 
   /* 第 1 步：选尺寸 */
   function stepRatio(){
+    mask.classList.remove('expanded');
     win.className = 'cw-win';
     win.innerHTML =
       '<div class="cw-head"><div class="cw-head-t">自定义小组件</div>' +
@@ -5037,6 +5045,7 @@ function openCwStudio(onSaved){
 
   /* 第 2 步：代码操作台（HTML / CSS 双标签，左侧行号 + 右上角放大） */
   function stepEditor(){
+    mask.classList.remove('expanded');
     win.className = 'cw-win edit';
     win.innerHTML =
       '<div class="cw-head">' +
@@ -5104,7 +5113,8 @@ function openCwStudio(onSaved){
     var ex = win.querySelector('[data-expand]');
     ex.addEventListener('click', function(e){
       e.stopPropagation();
-      var on = win.classList.toggle('expand');
+      var on = mask.classList.toggle('expanded');
+      win.classList.toggle('expand', on);
       ex.innerHTML = on ? CW_COLLAPSE_SVG : CW_EXPAND_SVG;
       ex.setAttribute('aria-label', on ? '收起' : '放大');
       paint();
@@ -5120,6 +5130,7 @@ function openCwStudio(onSaved){
 
   /* 第 3 步：命名后存起来 */
   function stepName(){
+    mask.classList.remove('expanded');   /* 退出全屏，避免命名窗跟着没边距 */
     win.className = 'cw-win';
     win.innerHTML =
       '<div class="cw-head center"><div class="cw-head-t">命名小组件</div></div>' +
@@ -5609,7 +5620,7 @@ var FONT = (function(){
 var SB = (function(){
   var KEY = 'ios_statusbar_cfg';
   var DEF = {
-    show: true,
+    show: false,            /* 默认不显示状态栏，用户自己开 */
     carrier: '中国移动',
     timeMode: 'text',      /* text | emoji | image | hide */
     hour24: '24',          /* 24 | 12 */
