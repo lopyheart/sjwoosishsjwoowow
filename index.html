@@ -247,6 +247,10 @@ html.dock-flat .dock{left:0;right:0;bottom:0;padding:var(--dockvpad,12px) var(--
 html.dock-flat .dock::before{border-radius:0;left:0;right:0;top:0;bottom:0}
 /* 宽度与网格列同宽（--icon），图标就在列中心；满 4 个时与上方每一列逐一对齐 */
 .dock .app{width:var(--icon);height:auto;flex:none}.dock .app span{display:none}
+/* Dock 显示 App 名称：图标下方一行，胶囊跟着变高 */
+html.dock-names .dock .app span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+html.dock-names .dock .app{height:auto}
+html.dock-names .dock{min-height:calc(var(--dockh,72px) + 18px)}
 /* Dock 里的文件夹：尺寸/圆角跟图标一致，3×3 迷你格居中 */
 .dock .app.folder-app{width:var(--icon)}
 .dock .app.folder-app .ic.folder-ic{width:var(--icon)!important;height:var(--icon)!important}
@@ -934,7 +938,8 @@ html.dark .edit-toast{background:rgba(44,44,46,.78);color:#fff;border-color:rgba
 .wl-tool svg{width:19px;height:19px}
 .wl-sec-label{font-size:calc(10px * var(--fss,1));color:#5E5E61;font-weight:400;letter-spacing:.4px;padding:2px 20px 10px}
 /* 尺寸筛选：圆角灰底，选中变黑底白字 */
-.wl-filters{display:flex;gap:8px;padding:2px 16px 12px}
+/* 上下间距：与「筛选行 → 组件库标题」那段一致（8px 底 + 6px 顶 = 14px） */
+.wl-filters{display:flex;gap:8px;padding:6px 16px 12px}
 /* 灰底与搜索框同一套（rgba(118,118,128,.14) + 同样的描边和模糊），上下内边距 +2px */
 .wl-fchip{height:34px;padding:2px 14px;border:.5px solid rgba(255,255,255,.5);border-radius:999px;
   background:rgba(118,118,128,.14);
@@ -2418,10 +2423,8 @@ function renderDock(){
     /* Dock 现在也能放文件夹：用 folderEl 渲染，点击进文件夹 */
     const el = a && a.folder ? folderEl(a) : appEl(a);
     el.dataset.dockIndex = i;
-    if (a && a.folder){
-      el.classList.add('dock-folder');
-      el.querySelectorAll('span').forEach(function(s){ s.remove(); });   /* Dock 不显名字 */
-    }
+    if (a && a.folder) el.classList.add('dock-folder');
+    /* Dock 默认不显名字（CSS 隐藏）；开了「显示 App 名称」就露出来 */
     dk.appendChild(el);
   });
 }
@@ -3520,6 +3523,25 @@ function wlSheetDismiss(drawer, sheet, scrollEl, close){
   drawer.addEventListener('click', function(e){ if (suppress){ e.stopPropagation(); e.preventDefault(); } }, true);
 }
 
+/* ===== Dock 外观配置（全局：启动与面板共用） ===== */
+function dockCfg(){
+  var d = { noBg: false, flat: false, names: false };
+  try{
+    var c = JSON.parse(localStorage.getItem('ios_dock_cfg') || 'null') || {};
+    if (c.noBg !== undefined) d.noBg = !!c.noBg;
+    if (c.flat !== undefined) d.flat = !!c.flat;
+    if (c.names !== undefined) d.names = !!c.names;
+  }catch(_){}
+  return d;
+}
+function applyDockCfg(c){
+  var de = document.documentElement;
+  de.classList.toggle('dock-nobg', !!c.noBg);
+  de.classList.toggle('dock-flat', !!c.flat);
+  de.classList.toggle('dock-names', !!c.names);
+  try{ localStorage.setItem('ios_dock_cfg', JSON.stringify(c)); }catch(_){}
+}
+
 function openCustomize(blank){
   if (phone.querySelector('.custom-drawer')) return;
   const drawer = document.createElement('div');
@@ -4389,22 +4411,7 @@ function openCustomize(blank){
     bodyEl.scrollTop = 0;
   }
 
-  /* ===== Dock 配置 ===== */
-  function dockCfg(){
-    var d = { noBg: false, flat: false };
-    try{
-      var c = JSON.parse(localStorage.getItem('ios_dock_cfg') || 'null') || {};
-      if (c.noBg !== undefined) d.noBg = !!c.noBg;
-      if (c.flat !== undefined) d.flat = !!c.flat;
-    }catch(_){}
-    return d;
-  }
-  function applyDockCfg(c){
-    var de = document.documentElement;
-    de.classList.toggle('dock-nobg', !!c.noBg);
-    de.classList.toggle('dock-flat', !!c.flat);
-    try{ localStorage.setItem('ios_dock_cfg', JSON.stringify(c)); }catch(_){}
-  }
+  /* Dock 配置的 dockCfg / applyDockCfg 已提到全局（启动时也要能应用） */
 
   function showDock(){
     view = 'dock';
@@ -4426,6 +4433,10 @@ function openCustomize(blank){
             '<div class="preset-toggle-title">直角贴边不悬浮</div>' +
             '<div class="preset-toggle-desc">Dock 变成贴底长方形，延伸到屏幕两侧</div>' +
           '</div><label class="ios-switch"><input type="checkbox" data-dock-flat' + (c.flat ? ' checked' : '') + '><span class="ios-switch-track"></span></label></div>' +
+          '<div class="preset-toggle"><div class="preset-toggle-text">' +
+            '<div class="preset-toggle-title">显示 App 名称</div>' +
+            '<div class="preset-toggle-desc">开启后在 Dock 图标下方显示名称</div>' +
+          '</div><label class="ios-switch"><input type="checkbox" data-dock-names' + (c.names ? ' checked' : '') + '><span class="ios-switch-track"></span></label></div>' +
         '</div>' +
       '</div>';
     bodyEl.scrollTop = 0;
@@ -4450,6 +4461,12 @@ function openCustomize(blank){
       e.stopPropagation();
       c.flat = fl.checked; applyDockCfg(c); paintPrev();
       flashEdit(bodyEl, fl.checked ? 'Dock 已改为贴边长条' : 'Dock 已恢复悬浮胶囊');
+    });
+    const nm = bodyEl.querySelector('[data-dock-names]');
+    if (nm) nm.addEventListener('change', e => {
+      e.stopPropagation();
+      c.names = nm.checked; applyDockCfg(c);
+      flashEdit(bodyEl, nm.checked ? 'Dock 已显示 App 名称' : 'Dock 已隐藏 App 名称');
     });
   }
 
