@@ -976,7 +976,7 @@ html.dark .we-in{background:none;color:#fff}
 html.dark .we-prevbox{background:#1C1C1E}
 html.dark .we-btn{background:#3A3A3C;color:#fff}
 html.dark .we-btn.ghost{background:transparent;color:#8E8E93}
-.wl-preview-slot{width:112px;height:56px;flex:none;display:flex;align-items:center;justify-content:center}
+.wl-preview-slot{width:112px;height:66px;flex:none;display:flex;align-items:center;justify-content:center}
 .wl-preview{border-radius:12px;overflow:hidden;position:relative;border:.5px solid rgba(0,0,0,.06);box-shadow:0 1px 2px rgba(0,0,0,.07)}
 .wl-info{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;padding:15px 0 14px}
 .wl-name{font-size:calc(12.5px * var(--fss,1));font-weight:400;color:#111;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:44px}
@@ -4702,23 +4702,26 @@ function openWidgetLibrary(){
 
   /* 卡片尺寸按比例算，与原来一致；
      我的小组件有 span（列×行）时按真实占位比例缩，尺寸差距一眼能看出来 */
+  /* 预览尺寸：按主屏真实格子比例算（列宽 66 / 行高 77），
+     再整体缩到 112 × 64 的格子里 → 不会出现小得像圆点的情况 */
+  const PV_COLW = 66, PV_ROWH = 77, PV_GAP = 16, PV_MAXW = 112, PV_MAXH = 64;
   function sizePv(box, ratio, span){
+    let sw, sh;
     if (Array.isArray(span) && span.length === 2){
-      const maxH = 56;
-      let ph = Math.round(maxH * span[1] / 4);
-      let pw = Math.round(ph * (span[0] * 0.66) / (span[1] * 0.77));
-      if (pw > 108){ ph = Math.round(ph * 108 / pw); pw = 108; }
-      box.style.width = Math.max(16, pw) + 'px';
-      box.style.height = Math.max(16, ph) + 'px';
-      return;
+      sw = span[0]; sh = span[1];
+    } else {
+      const parts = String(ratio || '2:2').split(':');
+      sw = Number(parts[0]) || 2; sh = Number(parts[1]) || 2;
     }
-    const parts = String(ratio || '2:1').split(':');
-    const rw = Number(parts[0]) || 1, rh = Number(parts[1]) || 1;
-    const H = 56, maxW = 112;
-    let pw = H * rw / rh, ph = H;
-    if (pw > maxW){ ph = maxW * rh / rw; pw = maxW; }
-    box.style.width = Math.round(pw) + 'px';
-    box.style.height = Math.round(ph) + 'px';
+    const w0 = sw * PV_COLW + (sw - 1) * PV_GAP;
+    const h0 = sh * PV_ROWH + (sh - 1) * PV_GAP - (sh >= 2 ? 18 : 0);
+    const k = Math.min(PV_MAXW / w0, PV_MAXH / h0, 1);
+    const pw = Math.max(20, Math.round(w0 * k));
+    const ph = Math.max(20, Math.round(h0 * k));
+    box.style.width = pw + 'px';
+    box.style.height = ph + 'px';
+    /* 圆角跟着尺寸走：真实卡片是 22%（最低 26px），这里等比缩 */
+    box.style.borderRadius = Math.round(Math.max(7, Math.min(Math.min(pw, ph) * 0.22, 18))) + 'px';
   }
 
   /* 组装一张组件卡；libEntry 有 kind，我的/内置组件用 html+css 渲染 */
@@ -4989,9 +4992,11 @@ function openWidgetLibrary(){
               }
               if (f === 'avatar' || f === 'image'){
                 const lbl = (f === 'image') ? '图片' : '头像';
+                /* 纯图片组件的图存到 cfg.img（渲染时读写的就是这个字段） */
+                const k = (f === 'image') ? 'img' : 'avatar';
                 return '<div class="we-f row"><div class="we-f-t">' + lbl + '</div><div class="we-row-r">' +
-                  '<button class="we-btn" data-pick="' + f + '" type="button">选择图片</button>' +
-                  '<button class="we-btn ghost" data-clear="' + f + '" type="button">清除</button>' +
+                  '<button class="we-btn" data-pick="' + k + '" type="button">选择图片</button>' +
+                  '<button class="we-btn ghost" data-clear="' + k + '" type="button">清除</button>' +
                 '</div></div>';
               }
               return '';
@@ -5069,7 +5074,8 @@ function openWidgetLibrary(){
     win.querySelector('[data-apply]').addEventListener('click', e => {
       e.stopPropagation();
       const patch = { avatar: draft.avatar || '', title: draft.title || '' };
-      if (draft.img !== undefined) patch.img = draft.img || '';
+      /* 有图片字段就一并写回，不管 draft 里原本有没有这个 key */
+      if (fields.indexOf('image') >= 0) patch.img = draft.img || '';
       wcSet(d.key, patch);
       /* 桌面已添加的组件立即刷新 */
       render();
