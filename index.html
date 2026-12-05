@@ -933,6 +933,15 @@ html.dark .edit-toast{background:rgba(44,44,46,.78);color:#fff;border-color:rgba
 .wl-tool:active{filter:brightness(.94)}
 .wl-tool svg{width:19px;height:19px}
 .wl-sec-label{font-size:calc(10px * var(--fss,1));color:#5E5E61;font-weight:400;letter-spacing:.4px;padding:2px 20px 10px}
+/* 尺寸筛选：圆角灰底，选中变黑底白字 */
+.wl-filters{display:flex;gap:8px;padding:2px 16px 12px}
+.wl-fchip{height:30px;padding:0 14px;border:none;border-radius:999px;background:#E9E9EE;
+  color:#3c3c43;font-family:inherit;font-size:calc(12px * var(--fss,1));font-weight:400;
+  letter-spacing:.2px;cursor:pointer;line-height:1}
+.wl-fchip.on{background:#111;color:#fff}
+.wl-fchip:active{filter:brightness(.95)}
+html.dark .wl-fchip{background:#2C2C2E;color:#e5e5ea}
+html.dark .wl-fchip.on{background:#fff;color:#111}
 .wl-list{display:flex;flex-direction:column;gap:10px;padding:0 16px}
 .wl-card{position:relative;display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:0 16px;height:124px;box-shadow:none;border:none}
 /* 卡片右上角编辑图标：无底色，高与组件名行高一致（12.5px × 1.2 = 15px） */
@@ -2077,11 +2086,56 @@ function wcClear(key){
   if (a[key]){ delete a[key]; try{ localStorage.setItem(WC_KEY, JSON.stringify(a)); }catch(_){} }
 }
 
-/* 按 key（lib0 / lib1 …）取组件库里的定义 */
+/* 按 key（lib0 / lib1 … / imp<id>）取组件库里的定义 */
 function cwLibEntry(key){
-  var m = /^lib(\d+)$/.exec(String(key || ''));
-  if (!m) return null;
-  try{ return WIDGET_LIB[Number(m[1])] || null; }catch(_){ return null; }
+  var k = String(key || '');
+  var m = /^lib(\d+)$/.exec(k);
+  if (m){
+    try{ return WIDGET_LIB[Number(m[1])] || null; }catch(_){ return null; }
+  }
+  if (k.indexOf('imp') === 0){
+    try{
+      var id = k.slice(3);
+      var w = impLoad().find(function(x){ return String(x.id) === id; });
+      return w || null;
+    }catch(_){ return null; }
+  }
+  return null;
+}
+
+/* 把一个自定义小组件渲染到 host：主屏、组件库预览、壁纸预览共用这一处 */
+function cwMountItem(w, host){
+  if (!w || !host) return;
+  var cc = wcGet(w.cwSrcKey || w.cwId || '');
+  var ent = (!w.cwHtml && w.cwSrcKey) ? cwLibEntry(w.cwSrcKey) : null;
+  cwMount(host, {
+    css: w.cwCss || (ent ? ent.css : ''),
+    html: w.cwHtml || (ent ? ent.html : ''),
+    adapt: !!w.cwAdapt || !!(ent && ent.adapt),
+    tabs: !!w.cwTabs || !!(ent && ent.tabs),
+    avatar: cc.avatar || '', title: cc.title || '', img: cc.img
+  });
+}
+
+/* 克隆出来的页面里 shadow DOM 不会跟着走，这里按 data-uid 把小组件重新渲染一遍 */
+function cwRemountIn(root){
+  if (!root) return;
+  var list = root.querySelectorAll('.widget');
+  for (var i = 0; i < list.length; i++){
+    var el = list[i];
+    var uid = el.getAttribute('data-uid');
+    if (!uid) continue;
+    var item = null;
+    for (var j = 0; j < CONFIG.items.length; j++){
+      if (CONFIG.items[j] && CONFIG.items[j]._uid === uid){ item = CONFIG.items[j]; break; }
+    }
+    if (!item || item.widget !== 'cw') continue;
+    var host = el.querySelector('.w.cw > div');
+    if (host){
+      host.innerHTML = '';
+      cwMountItem(item, host);
+    }
+  }
 }
 
 function widgetEl(w){
@@ -2094,17 +2148,8 @@ function widgetEl(w){
     host.style.cssText = 'width:100%;height:100%;display:block';
     box.appendChild(host);
     el.appendChild(box);
-    var _wc = wcGet(w.cwSrcKey || w.cwId || '');
-    /* 只存了 cwSrcKey 的（如默认主页组件）从组件库补样式和结构 */
-    var _ent = (!w.cwHtml && w.cwSrcKey) ? cwLibEntry(w.cwSrcKey) : null;
-    cwMount(host, {
-      css: w.cwCss || (_ent ? _ent.css : ''),
-      html: w.cwHtml || (_ent ? _ent.html : ''),
-      adapt: !!w.cwAdapt || !!(_ent && _ent.adapt),
-      tabs: !!w.cwTabs || !!(_ent && _ent.tabs),
-      avatar: _wc.avatar || '', title: _wc.title || '', img: _wc.img
-    });
-    el.insertAdjacentHTML('beforeend', `<span class="wl">${esc(_wc.name || w.label || '')}</span>`);
+    cwMountItem(w, host);
+    el.insertAdjacentHTML('beforeend', `<span class="wl">${esc(wcGet(w.cwSrcKey || w.cwId || '').name || w.label || '')}</span>`);
     el.querySelector('.minus').addEventListener('click', e => { e.stopPropagation(); removeItem(el); });
     return el;
   }
@@ -4676,6 +4721,12 @@ function openWidgetLibrary(){
       </div>
       <div class="wl-body">
         <div class="wl-toggle-wrap"><div class="preset-toggle"><div class="preset-toggle-text"><div class="preset-toggle-title">显示小组件名称</div><div class="preset-toggle-desc">开启后在小组件下方显示名称</div></div><label class="ios-switch"><input type="checkbox" data-show-name><span class="ios-switch-track"></span></label></div></div>
+        <div class="wl-filters" data-filters>
+          <button class="wl-fchip on" data-f="all" type="button">全部</button>
+          <button class="wl-fchip" data-f="2x2" type="button">2×2</button>
+          <button class="wl-fchip" data-f="2x1" type="button">2×1</button>
+          <button class="wl-fchip" data-f="4x4" type="button">4×4</button>
+        </div>
         <div class="wl-sec-label">组件库</div>
         <div class="wl-list" data-list></div>
         <div data-mine-wrap hidden>
@@ -4893,6 +4944,17 @@ function openWidgetLibrary(){
   /* 同一个组件只能添加一个：已添加过的就只在「已添加」里出现，原板块里直接移走 */
   const isAdded = d => added.some(a => a.key === d.key);
 
+  /* 尺寸筛选当前值：all | 2x2 | 2x1 | 4x4 */
+  let wfilter = 'all';
+  function passFilter(d){
+    if (wfilter === 'all') return true;
+    const sp = (d.span && d.span.length === 2) ? d.span : ratioSpan(d.ratio);
+    if (wfilter === '2x2') return sp[0] === 2 && sp[1] === 2;
+    if (wfilter === '2x1') return sp[0] >= 4 && sp[1] === 2;   /* 4×2 宽条 */
+    if (wfilter === '4x4') return sp[0] >= 4 && sp[1] >= 4;
+    return true;
+  }
+
   function buildAll(){
     const q = (qInput.value || '').trim();
     const hit = s => !q || String(s || '').indexOf(q) >= 0;
@@ -4905,7 +4967,7 @@ function openWidgetLibrary(){
         span: (w.span && w.span.length === 2) ? w.span : ratioSpan(w.ratio),
         html: w.html || '', css: w.css || '', adapt: !!w.adapt, tabs: !!w.tabs,
         fields: w.fields || [], defTitle: w.defTitle || '', imported: true }));
-    const lib = libBuiltin.concat(libImported).filter(d => hit(dispName(d)) && !isAdded(d));
+    const lib = libBuiltin.concat(libImported).filter(d => hit(dispName(d)) && !isAdded(d) && passFilter(d));
     listEl.innerHTML = '';
     if (!lib.length) listEl.innerHTML = '<div class="wl-empty">' + (q ? '未找到小组件' : '都添加过了') + '</div>';
     else lib.forEach(d => listEl.appendChild(makeCard(d)));
@@ -4913,7 +4975,7 @@ function openWidgetLibrary(){
     /* 我的（自定义 CSS 小组件） */
     const mine = cwLoad().map(c => ({ key: 'cw' + c.id, id: c.id, name: c.name, ratio: c.ratio,
         span: ratioSpan(c.ratio), css: c.css, html: c.html, adapt: true }))
-      .filter(d => hit(dispName(d)) && !isAdded(d));
+      .filter(d => hit(dispName(d)) && !isAdded(d) && passFilter(d));
     mineEl.innerHTML = '';
     if (mine.length){
       mineWrap.hidden = false;
@@ -4932,6 +4994,19 @@ function openWidgetLibrary(){
     }
   }
   function buildList(){ buildAll(); }
+
+  /* 尺寸筛选按钮 */
+  const filtersEl = drawer.querySelector('[data-filters]');
+  if (filtersEl){
+    filtersEl.querySelectorAll('[data-f]').forEach(function(b){
+      b.addEventListener('click', function(e){
+        e.stopPropagation();
+        wfilter = b.getAttribute('data-f') || 'all';
+        filtersEl.querySelectorAll('[data-f]').forEach(function(x){ x.classList.toggle('on', x === b); });
+        buildAll();
+      });
+    });
+  }
 
   /* ===== 长按改名 ===== */
   function openRename(d){
@@ -5523,7 +5598,13 @@ function openWallpaperEditor(){
   inner.appendChild(wl);
   var pagesClone = document.createElement('div'); pagesClone.className = 'pages'; pagesClone.style.transform = 'none';
   var curPageEl = pagesEl.children[cur];
-  if (curPageEl){ var pc = curPageEl.cloneNode(true); pc.querySelectorAll('.minus').forEach(function(m){ m.remove(); }); pagesClone.appendChild(pc); }
+  if (curPageEl){
+    var pc = curPageEl.cloneNode(true);
+    pc.querySelectorAll('.minus').forEach(function(m){ m.remove(); });
+    /* 自定义小组件是 shadow DOM，cloneNode 不会带过去，这里重新挂一遍 */
+    try{ cwRemountIn(pc); }catch(_){}
+    pagesClone.appendChild(pc);
+  }
   inner.appendChild(pagesClone);
   var dockClone = document.createElement('div'); dockClone.className = 'dock'; dockClone.innerHTML = $('dock').innerHTML;
   inner.appendChild(dockClone);
@@ -5591,6 +5672,21 @@ function openWallpaperEditor(){
   }
   layoutPreview();
   window.addEventListener('resize', layoutPreview);
+  /* 预览里的组件尺寸算好后，再刷一次 --u / --k（否则首次挂载时宽度还是 0） */
+  requestAnimationFrame(function(){
+    try{
+      var hosts = inner.querySelectorAll('.w.cw > div');
+      for (var i = 0; i < hosts.length; i++){
+        if (typeof hosts[i]._cwSetU === 'function') hosts[i]._cwSetU();
+      }
+      if (typeof ResizeObserver === 'undefined'){
+        inner.querySelectorAll('.w.cw > div').forEach(function(h){
+          var w = h.clientWidth;
+          if (w > 0){ h.style.setProperty('--u', (w / 100) + 'px'); h.style.setProperty('--k', (w / 420).toFixed(4)); }
+        });
+      }
+    }catch(_){}
+  });
 
   function markSelected(el){ ov.querySelectorAll('.wp-opt-c').forEach(function(x){ x.classList.remove('sel'); }); if (el) el.classList.add('sel'); }
   function pickPhoto(){
