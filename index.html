@@ -1501,9 +1501,10 @@ const CONFIG = {
     {name:"音乐", icon:"music"},
   ],
   items: [
-    /* 默认主页小组件：个人主页（4 列 × 4 行），内容来自 WIDGET_LIB 里的 lib0 */
+    /* 默认主页小组件（4 列 × 4 行），内容来自 WIDGET_LIB 里的 lib0，
+       屏幕下方显示的名字是 babeheart */
     {widget:"cw", size:"full", span:[4,4], cwSrcKey:"lib0", cwAdapt:true, cwTabs:true,
-     cwRatio:"4:4", label:"个人主页"},
+     cwRatio:"4:4", label:"babeheart"},
     {name:"相机", icon:"camera"},
     {name:"照片", icon:"image"},
     {name:"日历", icon:"calendar"},
@@ -1854,11 +1855,15 @@ function saveState(){
    只改默认自带的那个，用户自己添加的不动 */
 function defaultProfileItem(){
   return { widget:"cw", size:"full", span:[4,4], cwSrcKey:"lib0", cwAdapt:true, cwTabs:true,
-           cwRatio:"4:4", label:"个人主页" };
+           cwRatio:"4:4", label:"babeheart" };
 }
 function migrateDefaultWidget(){
   try{
     var arr = CONFIG.items || [];
+    /* 之前默认组件的屏幕标签写成了「个人主页」，统一改成 babeheart（用户自己改过名字的不动） */
+    arr.forEach(function(it){
+      if (it && it.widget === 'cw' && it.cwSrcKey === 'lib0' && it.label === '个人主页') it.label = 'babeheart';
+    });
     var hit = -1, oldCnt = 0;
     arr.forEach(function(it, i){
       if (!it) return;
@@ -4436,7 +4441,7 @@ var BW_PROFILE_HTML = [
   '  <header class="profile-header">',
   '    <div class="avatar-wrap"></div>',
   '    <div class="profile-info">',
-  '      <h1 class="display-name">babeheart</h1>',
+  '      <h1 class="display-name">meow :3</h1>',
   '      <p class="handle">09illenniapain</p>',
   '      <div class="stats">',
   '        <div class="stat-item"><span class="stat-number">310</span><span class="stat-label">Posts</span></div>',
@@ -4532,7 +4537,7 @@ var BW_IMAGE_CSS = [
 const WIDGET_LIB = [
   {name:'babeheart', ratio:'4:4', kind:'profile', size:'full', span:[4,4],
    html:BW_PROFILE_HTML, css:BW_PROFILE_CSS, adapt:true, tabs:true,
-   fields:['name','avatar'], defTitle:'babeheart'},
+   fields:['name','avatar'], defTitle:'meow :3'},
   {name:'babeheart', ratio:'4:4', kind:'image', size:'full', span:[4,4],
    html:BW_IMAGE_HTML, css:BW_IMAGE_CSS, adapt:true, fields:['image'], imgField:'img'},
   {name:'babeheart', ratio:'2:1', kind:'image', size:'full', span:[4,2],
